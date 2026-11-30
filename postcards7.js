@@ -128,19 +128,18 @@ $.getJSON(dataUrl, function(data) {
         const concertsBase = window.HISTORIEK_ASSETS_BASE_URL || 'concerts/';
         const imageBasePath = concertsBase + (concertDir ? concertDir + '/' : '');
         const visibleImageSlots = videos.length > 0 ? Math.min(imgs.length, 3) : Math.min(imgs.length, 4);
-        for (let i = 0; i < visibleImageSlots; i++) {
-            const img = imgs[i];
+        function renderImage(img, position, slotClass) {
             const thumbSrc = imageBasePath + (img.thumb || img);
             const fullSrc = imageBasePath + (img.full || img);
-            const imgAlt = img.alt || (concert.title + ' foto ' + (i+1));
-            mediaHtml += `<img class="concert-img concert-media concert-media--slot${i + 1}" src="${escapeHtml(thumbSrc)}" data-media-type="image" data-full="${escapeHtml(fullSrc)}" alt="${escapeHtml(imgAlt)}" role="button" tabindex="-1">`;
+            const imgAlt = img.alt || (concert.title + ' foto ' + position);
+            const description = img.description || '';
+            return `<div class="concert-media ${slotClass}" data-media-type="image" data-full="${escapeHtml(fullSrc)}" data-description="${escapeHtml(description)}" role="button" tabindex="-1"><img class="concert-img" src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(imgAlt)}"></div>`;
+        }
+        for (let i = 0; i < visibleImageSlots; i++) {
+            mediaHtml += renderImage(imgs[i], i + 1, `concert-media--slot${i + 1}`);
         }
         if (videos.length > 0 && imgs.length > 3) {
-            const img = imgs[3];
-            const thumbSrc = imageBasePath + (img.thumb || img);
-            const fullSrc = imageBasePath + (img.full || img);
-            const imgAlt = img.alt || (concert.title + ' foto 4');
-            mediaHtml += `<img class="concert-img concert-media concert-img--stacked" src="${escapeHtml(thumbSrc)}" data-media-type="image" data-full="${escapeHtml(fullSrc)}" alt="${escapeHtml(imgAlt)}" role="button" tabindex="-1">`;
+            mediaHtml += renderImage(imgs[3], 4, 'concert-img--stacked');
         }
         if (videos.length > 0) {
             const video = videos[0] || {};
@@ -149,7 +148,8 @@ $.getJSON(dataUrl, function(data) {
             const videoItems = videos.map((item, videoIndex) => ({
                 src: imageBasePath + (item.src || item.file || item),
                 poster: item.poster ? imageBasePath + item.poster : '',
-                title: item.title || (concert.title + ' video ' + (videoIndex + 1))
+                title: item.title || (concert.title + ' video ' + (videoIndex + 1)),
+                description: item.description || ''
             }));
             const videoCount = String(videos.length);
             const videoLabel = videos.length === 1 ? '1 video' : videos.length + ' videos';
@@ -771,7 +771,8 @@ $.getJSON(dataUrl, function(data) {
                         type: 'video',
                         src: video.src || '',
                         poster: video.poster || '',
-                        title: video.title || ('Concert video ' + (videoIndex + 1))
+                        title: video.title || ('Concert video ' + (videoIndex + 1)),
+                        description: video.description || ''
                     });
                 });
                 return;
@@ -780,11 +781,13 @@ $.getJSON(dataUrl, function(data) {
             if (isTrigger) {
                 lightboxIndex = mediaItems.length;
             }
+            const $image = $item.find('.concert-img');
             mediaItems.push({
                 type: 'image',
-                thumb: $item.attr('src') || '',
-                full: $item.data('full') || $item.attr('src') || '',
-                alt: $item.attr('alt') || ('Concert foto ' + (mediaItems.length + 1))
+                thumb: $image.attr('src') || '',
+                full: $item.attr('data-full') || $image.attr('src') || '',
+                alt: $image.attr('alt') || ('Concert foto ' + (mediaItems.length + 1)),
+                description: $item.attr('data-description') || ''
             });
         });
 
@@ -794,17 +797,18 @@ $.getJSON(dataUrl, function(data) {
         const $wrapper = $('<div class="lightbox-content"></div>');
         const $img = $('<img class="lightbox-img" alt="">');
         const $videoPlayer = $('<div class="video-lightbox__player lightbox-video-player" hidden></div>');
+        const $description = $('<div class="lightbox-description" role="status" aria-atomic="true" tabindex="0"></div>');
         const $closeBtn = $('<button class="lightbox-close-btn" aria-label="Sluiten" title="Sluiten">&times;</button>');
         const $prevBtn = $('<button class="lightbox-nav-btn prev" aria-label="Vorige media" title="Vorige">&#8249;</button>');
         const $nextBtn = $('<button class="lightbox-nav-btn next" aria-label="Volgende media" title="Volgende">&#8250;</button>');
-        $wrapper.append($img).append($videoPlayer).append($prevBtn).append($nextBtn).append($closeBtn);
+        $wrapper.append($img).append($videoPlayer).append($description).append($prevBtn).append($nextBtn).append($closeBtn);
         $overlay.append($wrapper);
         $('body').append($overlay);
 
         // Trap focus within the lightbox dialog
         $overlay.on('keydown.lightboxTrap', function(e) {
             if (e.key === 'Tab') {
-                const focusable = $overlay.find('button:visible, video:visible');
+                const focusable = $overlay.find('button:visible, video:visible, .lightbox-description:visible');
                 const first = focusable.first()[0];
                 const last = focusable.last()[0];
                 if (e.shiftKey && document.activeElement === first) {
@@ -821,6 +825,7 @@ $.getJSON(dataUrl, function(data) {
             const target = mediaItems[idx];
             $wrapper.toggleClass('lightbox-content--video', target.type === 'video');
             $videoPlayer.empty().prop('hidden', true).removeClass('has-custom-play has-started is-playing');
+            $description.text(target.description || '').toggle(!!target.description);
 
             if (target.type === 'video') {
                 $img.hide().attr('src', '');
@@ -882,7 +887,9 @@ $.getJSON(dataUrl, function(data) {
                 // Preload and swap to full-res if available
                 if (fullSrc !== thumbSrc) {
                     const preload = new Image();
-                    preload.onload = function() { $img.attr('src', fullSrc); };
+                    preload.onload = function() {
+                        if (mediaItems[lightboxIndex] === target) $img.attr('src', fullSrc);
+                    };
                     preload.src = fullSrc;
                 }
             }

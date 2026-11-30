@@ -103,6 +103,32 @@ try {
     [$status, $data] = request_api('media_delete', 'POST', ['file' => 'orphan.jpg']);
     check_api($status === 200 && $data['ok'] === true && !file_exists($root . '/concerts/orphan.jpg'), 'Authenticated orphan deletion succeeds.');
     check_api(strpos(file_get_contents($root . '/private/audit.log'), 'delete_orphaned_media') !== false, 'Deletion is audited.');
+    $concert = [
+        'year' => '2026',
+        'slug' => 'credits',
+        'images' => [
+            ['thumb' => 'thumb.jpg', 'full' => 'full.jpg', 'description' => '© Foto "A" & B', 'alt' => 'Concert'],
+            ['thumb' => 'other.jpg', 'full' => 'other.jpg'],
+        ],
+        'videos' => [
+            ['src' => 'videos/video1.mp4', 'poster' => 'videos/video1_poster.jpg', 'description' => '© Video <maker>'],
+        ],
+    ];
+    [$status, $result] = request_api('add', 'POST', $concert);
+    check_api($status === 200 && $result['ok'] === true, 'Concert with media descriptions can be added.');
+    $saved = json_decode(file_get_contents($root . '/concertData.json'), true)['concerts'][$result['index']];
+    check_api($saved['images'] === $concert['images'] && $saved['videos'] === $concert['videos'], 'Descriptions and existing media fields survive JSON serialization.');
+    $concert['images'][0]['description'] = '© Gewijzigde foto &copy; ®';
+    $concert['videos'][0]['description'] = '© Gewijzigde video ™';
+    [$status, $updated] = request_api('update', 'POST', ['index' => $result['index'], 'data' => $concert]);
+    $saved = json_decode(file_get_contents($root . '/concertData.json'), true)['concerts'][$result['index']];
+    check_api($status === 200 && $updated['ok'] === true
+        && $saved['images'][0]['description'] === $concert['images'][0]['description']
+        && $saved['videos'][0]['description'] === $concert['videos'][0]['description'], 'Editing preserves symbols and literal HTML entities in descriptions.');
+    unset($concert['videos'][0]['description']);
+    [$status, $updated] = request_api('update', 'POST', ['index' => $result['index'], 'data' => $concert]);
+    $saved = json_decode(file_get_contents($root . '/concertData.json'), true)['concerts'][$result['index']];
+    check_api($status === 200 && $updated['ok'] === true && !isset($saved['videos'][0]['description']), 'Descriptions can be removed independently.');
     file_put_contents($root . '/concertData.json', '{');
     check_api(request_api('media_list')[0] === 500, 'Invalid concert data reports inventory error.');
     check_api(request_api('media_delete', 'POST', ['file' => 'poster.jpg'])[0] === 409, 'Invalid concert data blocks deletion.');

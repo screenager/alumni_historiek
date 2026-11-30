@@ -57,6 +57,13 @@ This project supports 2 runtime modes.
   standalone session's CSRF token. The media table supports mobile scrolling and
   accessible headings, status messages and keyboard controls.
 
+In the concert editor, each image and video has an optional **Beschrijving / copyright**
+field. It appears at the lower left of the media in the lightbox, not on thumbnails;
+symbols such as © are supported. Image alternative text and video titles remain
+separate accessibility labels.
+Drag images and videos by their handle to change their order. Double-click a
+media text field to select its entire value; a single click places the cursor.
+
 ## Versioned HTML Rule
 - `postcards.html`, `postcards2.html`, `postcards3.html`, ... are versioned.
 - The highest-numbered postcards file is the current version.

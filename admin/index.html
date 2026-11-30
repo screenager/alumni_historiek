@@ -341,7 +341,7 @@
                         <div id="videoUploadProgress" class="upload-progress mt-2 d-none">
                             <div id="videoUploadProgressBar" class="upload-progress-bar" style="width:0%"></div>
                         </div>
-                        <div id="videoUploadStatus" class="small mt-2"></div>
+                        <div id="videoUploadStatus" class="small mt-2" role="status" aria-live="polite"></div>
                     </div>
                 </form>
             </div>
@@ -845,14 +845,13 @@ function renderImages(images) {
     [...images].reverse().forEach((img, idx) => {
         const row = document.createElement('div');
         row.className = 'row g-2 mb-2 align-items-center image-row';
-        row.draggable = true;
         row.dataset.thumb = img.thumb;
         row.dataset.full = img.full;
         // Build thumbnail src — concert folder derived from year_slug
         const folder = getConcertFolder();
         const thumbSrc = folder ? `${getConcertsUrl(folder)}/${img.thumb}` : '';
         row.innerHTML = `
-            <div class="col-auto drag-handle" title="Versleep om te herordenen">&#x2630;</div>
+            <div class="col-auto drag-handle" draggable="true" title="Versleep om te herordenen">&#x2630;</div>
             <div class="col-auto">
                 ${thumbSrc ? `<img src="${escAttr(thumbSrc)}" class="thumb-preview" onerror="this.style.display='none'">` : ''}
             </div>
@@ -862,8 +861,11 @@ function renderImages(images) {
             <div class="col">
                 <input type="text" value="${escAttr(img.full)}" class="form-control form-control-sm img-full" readonly>
             </div>
-            <div class="col">
-                <input type="text" value="${escAttr(img.alt || '')}" class="form-control form-control-sm img-alt" placeholder="Alt tekst">
+            <div class="col-12 col-md">
+                <input type="text" value="${escAttr(img.description || '')}" class="form-control form-control-sm img-description" placeholder="Beschrijving / copyright" aria-label="Beschrijving of copyright van afbeelding">
+            </div>
+            <div class="col-12 col-md">
+                <input type="text" value="${escAttr(img.alt || '')}" class="form-control form-control-sm img-alt" placeholder="Alt tekst" aria-label="Alternatieve tekst van afbeelding">
             </div>
             <div class="col-auto">
                 <button type="button" onclick="this.closest('.row').remove()" class="btn btn-sm btn-outline-danger" title="Verwijderen">✕</button>
@@ -884,11 +886,10 @@ function addImageRow(thumb, full) {
     const thumbSrc = folder ? `${getConcertsUrl(folder)}/${thumb}` : '';
     const row = document.createElement('div');
     row.className = 'row g-2 mb-2 align-items-center fade-in image-row';
-    row.draggable = true;
     row.dataset.thumb = thumb;
     row.dataset.full = full;
     row.innerHTML = `
-        <div class="col-auto drag-handle" title="Versleep om te herordenen">&#x2630;</div>
+        <div class="col-auto drag-handle" draggable="true" title="Versleep om te herordenen">&#x2630;</div>
         <div class="col-auto">
             ${thumbSrc ? `<img src="${escAttr(thumbSrc)}" class="thumb-preview">` : ''}
         </div>
@@ -898,8 +899,11 @@ function addImageRow(thumb, full) {
         <div class="col">
             <input type="text" value="${escAttr(full)}" class="form-control form-control-sm img-full" readonly>
         </div>
-        <div class="col">
-            <input type="text" value="" class="form-control form-control-sm img-alt" placeholder="Alt tekst">
+        <div class="col-12 col-md">
+            <input type="text" value="" class="form-control form-control-sm img-description" placeholder="Beschrijving / copyright" aria-label="Beschrijving of copyright van afbeelding">
+        </div>
+        <div class="col-12 col-md">
+            <input type="text" value="" class="form-control form-control-sm img-alt" placeholder="Alt tekst" aria-label="Alternatieve tekst van afbeelding">
         </div>
         <div class="col-auto">
             <button type="button" onclick="this.closest('.row').remove()" class="btn btn-sm btn-outline-danger" title="Verwijderen">✕</button>
@@ -918,28 +922,30 @@ function renderVideos(videos) {
         return;
     }
     [...videos].reverse().forEach(video => {
-        cont.appendChild(createVideoRow(video.src || video.file || '', video.title || '', false, video.poster || ''));
+        cont.appendChild(createVideoRow(video.src || video.file || '', video.title || '', false, video.poster || '', video.description || ''));
     });
 }
 
-function createVideoRow(src, title, fade, poster = '') {
+function createVideoRow(src, title, fade, poster = '', description = '') {
     const folder = getConcertFolder();
     const videoSrc = folder && src ? `${getConcertsUrl(folder)}/${src}` : '';
     const row = document.createElement('div');
     row.className = `row g-2 mb-2 align-items-center video-row${fade ? ' fade-in' : ''}`;
-    row.draggable = true;
     row.dataset.src = src;
     row.dataset.poster = poster;
     row.innerHTML = `
-        <div class="col-auto drag-handle" title="Versleep om te herordenen">&#x2630;</div>
+        <div class="col-auto drag-handle" draggable="true" title="Versleep om te herordenen">&#x2630;</div>
         <div class="col-auto">
             ${videoSrc ? `<video src="${escAttr(videoSrc)}"${poster ? ` poster="${escAttr(`${getConcertsUrl(folder)}/${poster}`)}"` : ''} class="video-preview" muted preload="metadata" playsinline></video>` : ''}
         </div>
         <div class="col">
             <input type="text" value="${escAttr(src)}" class="form-control form-control-sm video-src" readonly>
         </div>
-        <div class="col">
-            <input type="text" value="${escAttr(title)}" class="form-control form-control-sm video-title" placeholder="Titel / label">
+        <div class="col-12 col-md">
+            <input type="text" value="${escAttr(description)}" class="form-control form-control-sm video-description" placeholder="Beschrijving / copyright" aria-label="Beschrijving of copyright van video">
+        </div>
+        <div class="col-12 col-md">
+            <input type="text" value="${escAttr(title)}" class="form-control form-control-sm video-title" placeholder="Titel / label" aria-label="Titel of label van video">
         </div>
         <div class="col-auto">
             <button type="button" onclick="this.closest('.row').remove()" class="btn btn-sm btn-outline-danger" title="Verwijderen">✕</button>
@@ -962,22 +968,30 @@ function getConcertFolder() {
     return (year && slug) ? `${year}_${slug}` : '';
 }
 
+for (const id of ['imagesList', 'videosList']) {
+    document.getElementById(id).addEventListener('dblclick', e => {
+        if (e.target.matches('input[type="text"]')) e.target.select();
+    });
+}
+
 // ── Drag-and-drop reordering for image rows ────────────
 let dragSrcRow = null;
 
 function initImageRowDrag(row) {
-    row.addEventListener('dragstart', e => {
+    row.querySelector('.drag-handle').addEventListener('dragstart', e => {
         dragSrcRow = row;
         row.classList.add('dragging');
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', ''); // required for Firefox
+        e.dataTransfer.setDragImage(row, 10, 10);
     });
-    row.addEventListener('dragend', () => {
+    row.querySelector('.drag-handle').addEventListener('dragend', () => {
         dragSrcRow = null;
         row.classList.remove('dragging');
         document.querySelectorAll('#imagesList .drag-over-row').forEach(r => r.classList.remove('drag-over-row'));
     });
     row.addEventListener('dragover', e => {
+        if (!dragSrcRow) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
         if (dragSrcRow && dragSrcRow !== row) {
@@ -988,6 +1002,7 @@ function initImageRowDrag(row) {
         row.classList.remove('drag-over-row');
     });
     row.addEventListener('drop', e => {
+        if (!dragSrcRow) return;
         e.preventDefault();
         row.classList.remove('drag-over-row');
         if (!dragSrcRow || dragSrcRow === row) return;
@@ -1006,18 +1021,20 @@ function initImageRowDrag(row) {
 let dragSrcVideoRow = null;
 
 function initVideoRowDrag(row) {
-    row.addEventListener('dragstart', e => {
+    row.querySelector('.drag-handle').addEventListener('dragstart', e => {
         dragSrcVideoRow = row;
         row.classList.add('dragging');
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', '');
+        e.dataTransfer.setDragImage(row, 10, 10);
     });
-    row.addEventListener('dragend', () => {
+    row.querySelector('.drag-handle').addEventListener('dragend', () => {
         dragSrcVideoRow = null;
         row.classList.remove('dragging');
         document.querySelectorAll('#videosList .drag-over-row').forEach(r => r.classList.remove('drag-over-row'));
     });
     row.addEventListener('dragover', e => {
+        if (!dragSrcVideoRow) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
         if (dragSrcVideoRow && dragSrcVideoRow !== row) {
@@ -1028,6 +1045,7 @@ function initVideoRowDrag(row) {
         row.classList.remove('drag-over-row');
     });
     row.addEventListener('drop', e => {
+        if (!dragSrcVideoRow) return;
         e.preventDefault();
         row.classList.remove('drag-over-row');
         if (!dragSrcVideoRow || dragSrcVideoRow === row) return;
@@ -1252,7 +1270,15 @@ async function handleVideoUpload(files) {
         const result = await new Promise((resolve, reject) => {
             xhr.onload = () => {
                 try { resolve(JSON.parse(xhr.responseText)); }
-                catch { reject(new Error('Ongeldig antwoord')); }
+                catch {
+                    const detail = xhr.responseText
+                        .replace(/<[^>]*>/g, ' ')
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                        .slice(0, 180);
+                    const status = xhr.status ? `HTTP ${xhr.status}` : 'geen HTTP-status';
+                    reject(new Error(`Server gaf geen geldig JSON-antwoord (${status})${detail ? `: ${detail}` : ''}`));
+                }
             };
             xhr.onerror = () => reject(new Error('Netwerkfout'));
             xhr.send(formData);
@@ -1367,9 +1393,11 @@ async function doSubmit() {
     thumbs.forEach(row => {
         const th = row.dataset.thumb || row.querySelector('.img-thumb')?.value?.trim() || '';
         const fl = row.dataset.full || row.querySelector('.img-full')?.value?.trim() || '';
+        const description = row.querySelector('.img-description')?.value?.trim() || '';
         const alt = row.querySelector('.img-alt')?.value?.trim() || '';
         if (th || fl) {
             const imgObj = { thumb: th, full: fl };
+            if (description) imgObj.description = description;
             if (alt) imgObj.alt = alt;
             data.images.push(imgObj);
         }
@@ -1384,9 +1412,11 @@ async function doSubmit() {
         for (const row of videoRows) {
             const src = row.dataset.src || row.querySelector('.video-src')?.value?.trim() || '';
             const title = row.querySelector('.video-title')?.value?.trim() || '';
+            const description = row.querySelector('.video-description')?.value?.trim() || '';
             if (src) {
                 const videoObj = { src };
                 if (title) videoObj.title = title;
+                if (description) videoObj.description = description;
                 if (row.dataset.poster) {
                     videoObj.poster = row.dataset.poster;
                 } else {
@@ -1471,7 +1501,7 @@ function toast(msg, type = 'success') {
 
 // ── Helpers ────────────────────────────────────────────
 function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
-function escAttr(s) { return s.replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+function escAttr(s) { return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
 
 // ── Init ───────────────────────────────────────────────
 checkSession();

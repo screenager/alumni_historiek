@@ -6,6 +6,9 @@
  * - Standalone mode with local password file/session auth otherwise
  */
 
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 function tryLoadWordPress(): bool {
     if (defined('ABSPATH') && function_exists('wp_get_current_user')) {
         return true;

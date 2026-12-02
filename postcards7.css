@@ -35,8 +35,8 @@ html {
     --coverflow-nav-next-right: 30px;
     --card-close-size: 27px;
     --card-close-font-size: 1.1rem;
-    --card-close-bottom: -15px;
-    --card-close-left: 50px;
+    --card-close-bottom: -14px;
+    --card-close-left: -14px;
     --focused-label-size: 1.2rem;
     --focused-label-min-bottom: 44px;
     --coverflow-header-cost: 200px; /* matches the constant in .coverflow-container height calc */
@@ -258,8 +258,7 @@ header p {
 }
 
 .postcard.focused.flipped {
-    filter: none;
-    will-change: auto;
+    filter: drop-shadow(0 25px 50px rgba(0, 0, 0, 0.3));
     transform: translateX(0) translateZ(var(--flip-tz, 300px)) rotateY(0) scale(1) !important;
 }
 
@@ -362,15 +361,11 @@ header p {
     pointer-events: none;
     background: #f5f0e1;
     transform: translateZ(1px);
-    outline: 1px solid #f5f0e1;
-    outline-offset: -1px;
-    isolation: isolate;
 }
 
 .postcard.flipped .postcard-back {
-    overflow: hidden;
+    overflow: visible;
     pointer-events: auto;
-    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
 }
 
 /* Postcard Front */
@@ -497,8 +492,6 @@ body.focused-label-below-card .focused-label {
     flex-direction: row;
     padding: var(--back-content-padding);
     box-sizing: border-box;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
 }
 
 .postcard-back-content::before {
@@ -1151,7 +1144,7 @@ h3.postcard-back-text-label {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    z-index: 1000;
+    z-index: 100;
     transition: background 0.3s ease, transform 0.3s ease, opacity 0.3s ease;
     opacity: 0;
     pointer-events: none;
@@ -1383,8 +1376,8 @@ h3.postcard-back-text-label {
         --flip-icon-svg-size: 35px;
         --card-close-size: 24px;
         --card-close-font-size: 0.9rem;
-        --card-close-bottom: -13px;
-        --card-close-left: 43px;
+        --card-close-bottom: -12px;
+        --card-close-left: -12px;
         --coverflow-nav-size: 45px;
         --coverflow-nav-font-size: 1.2rem;
         --coverflow-nav-prev-left: 10px;
@@ -1707,7 +1700,7 @@ h3.postcard-back-text-label {
         --card-close-size: 18px;
         --card-close-font-size: 0.7rem;
         --card-close-bottom: -9px;
-        --card-close-left: 32px;
+        --card-close-left: -9px;
     }
 
     header p {

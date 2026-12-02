@@ -198,6 +198,7 @@ $.getJSON(dataUrl, function(data) {
                         </div>
                     </div>
                     <div class="postcard-back">
+                        <button class="card-close-btn" aria-label="Kaart terugdraaien" title="Terugdraaien">&times;</button>
                         <div class="postcard-back-content">
                             <div class="postcard-back-left${textHtml && concert.text.trim().length >= 50 ? ' equal-heights' : ''}">
                                 ${textHtml ? `<div class="postcard-back-text" data-custom-scroll>${textHtml}</div><div class="text-repertoire-spacer"></div>` : ''}
@@ -229,7 +230,6 @@ $.getJSON(dataUrl, function(data) {
                                 </div>
                             </div>
                         </div>
-                        <button class="card-close-btn" aria-label="Kaart terugdraaien" title="Terugdraaien">&times;</button>
                     </div>
                 </div>
             </div>

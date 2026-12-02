@@ -46,16 +46,17 @@ function alumni_historiek_media_references(array $concerts): array {
         if (!is_array($concert)) {
             throw new UnexpectedValueException('Ongeldig concert in concertdata.');
         }
+        $concertVisible = ($concert['visible'] ?? true) !== false;
         $poster = $concert['postcard_img'] ?? '';
-        $add($poster, '', true);
+        $add($poster, '', $concertVisible);
         $prefix = is_string($poster) && $poster !== '' ? explode('/', $poster)[0] . '/' : '';
         $images = $concert['images'] ?? [];
         $videos = $concert['videos'] ?? [];
         if (!is_array($images) || !is_array($videos)) {
             throw new UnexpectedValueException('Ongeldige afbeeldingen of videos in concertdata.');
         }
-        foreach (array_values($images) as $index => $image) {
-            $visible = $index < 4;
+        foreach ($images as $image) {
+            $visible = $concertVisible;
             if (is_string($image)) {
                 $add($image, $prefix, $visible);
             } elseif (is_array($image)) {
@@ -67,10 +68,10 @@ function alumni_historiek_media_references(array $concerts): array {
         }
         foreach ($videos as $video) {
             if (is_string($video)) {
-                $add($video, $prefix, true);
+                $add($video, $prefix, $concertVisible);
             } elseif (is_array($video)) {
-                $add($video['src'] ?? $video['file'] ?? '', $prefix, true);
-                $add($video['poster'] ?? '', $prefix, true);
+                $add($video['src'] ?? $video['file'] ?? '', $prefix, $concertVisible);
+                $add($video['poster'] ?? '', $prefix, $concertVisible);
             } else {
                 throw new UnexpectedValueException('Ongeldige video in concertdata.');
             }

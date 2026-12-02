@@ -129,7 +129,15 @@ try {
     foreach (['poster.jpg', 'pictures/one_thumb.jpeg', 'pictures/one.jpeg', 'pictures/four.jpeg', 'videos/two.mov', 'videos/two_poster.jpg', 'videos/three.webm'] as $path) {
         verify($files['2026_test/' . $path]['visible'], 'Card/lightbox media must be visible: ' . $path);
     }
-    verify(!$files['2026_test/pictures/hidden.jpeg']['visible'] && $files['2026_test/pictures/hidden.jpeg']['referenced'], 'Images after slot four are referenced but not visible.');
+    verify($files['2026_test/pictures/hidden.jpeg']['visible'] && $files['2026_test/pictures/hidden.jpeg']['referenced'], 'Images after slot four are available in the lightbox.');
+    $hiddenConcert = $concert;
+    $hiddenConcert['visible'] = false;
+    $hiddenReferences = alumni_historiek_media_references([$hiddenConcert]);
+    verify(array_key_exists('2026_test/poster.jpg', $hiddenReferences) && !$hiddenReferences['2026_test/poster.jpg'], 'Hidden concert poster stays referenced but is not publicly visible.');
+    verify(array_key_exists('2026_test/pictures/one.jpeg', $hiddenReferences) && !$hiddenReferences['2026_test/pictures/one.jpeg'], 'Hidden concert image stays referenced but is not publicly visible.');
+    verify(array_key_exists('2026_test/videos/one.mp4', $hiddenReferences) && !$hiddenReferences['2026_test/videos/one.mp4'], 'Hidden concert video stays referenced but is not publicly visible.');
+    $sharedReferences = alumni_historiek_media_references([$hiddenConcert, $concert]);
+    verify($sharedReferences['2026_test/poster.jpg'], 'Media shared with a visible concert remains visible.');
     verify(!$files['2026_test/orphan.JPG']['referenced'], 'Unreferenced media is orphaned.');
     verify($files['2026_test/orphan.JPG']['extension'] === 'jpg', 'Extensions are case-insensitive.');
     verify($files['2026_test/orphan.JPG']['size'] === 10, 'Inventory reports exact byte size.');
@@ -140,7 +148,7 @@ try {
     ob_start();
     alumni_historiek_render_media_screen();
     $html = ob_get_clean();
-    verify(strpos($html, 'Nee - wel gekoppeld') !== false && strpos($html, 'Nee - verweesd') !== false, 'Table distinguishes hidden references and orphans.');
+    verify(strpos($html, 'Nee - verweesd') !== false, 'Table identifies orphaned media without hiding linked lightbox images.');
     verify(substr_count($html, '>Verwijderen</a>') === 2, 'Only two orphaned files offer deletion.');
     verify(strpos($html, 'scope="col"') !== false && strpos($html, 'overflow-x:auto') !== false, 'Accessible table supports mobile scrolling.');
     verify(substr_count($html, 'name="files[]"') === 2, 'WordPress bulk selection is available only for orphans.');

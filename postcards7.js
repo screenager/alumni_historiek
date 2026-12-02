@@ -15,7 +15,9 @@ if (window.HISTORIEK_IS_WORDPRESS && !window.HISTORIEK_SHOW_NAV) {
 // Load concert data from external JSON file
 const dataUrl = window.HISTORIEK_DATA_URL || 'concertData.json';
 $.getJSON(dataUrl, function(data) {
-    const concertData = data.concerts || data; // fallback if it's still just an array
+    const concertData = (data.concerts || data).filter(concert =>
+        window.HISTORIEK_SHOW_HIDDEN_CONCERTS === true || concert.visible !== false
+    );
     const headerData = data.header || {};
     const settingsData = data.settings || {};
     const backgroundImage = window.HISTORIEK_BACKGROUND_IMAGE || settingsData.background_image || 'aula_wideshot';
@@ -30,6 +32,12 @@ $.getJSON(dataUrl, function(data) {
 
     // Reveal header once data is applied
     $('body').addClass('header-ready');
+
+    if (concertData.length === 0) {
+        $('#prevBtn, #nextBtn').hide();
+        $('#swipeHintText').text('Er zijn momenteel geen zichtbare concerten.');
+        return;
+    }
 
     // revert order
     concertData.reverse();
@@ -87,10 +95,16 @@ $.getJSON(dataUrl, function(data) {
     }
 
     function renderBacksideLink(label, url) {
-        const linkLabel = escapeHtml(label);
+        const linkLabel = renderBacksideText(label);
         if (!url) return linkLabel;
 
         return `<a class="postcard-back-field-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" tabindex="-1">${linkLabel}</a>`;
+    }
+
+    function renderBacksideText(value) {
+        return escapeHtml(value)
+            .replace(/&lt;br\s*\/?\s*&gt;/gi, '<br>')
+            .replace(/\r\n|\r|\n/g, '<br>');
     }
 
     function renderBacksideLinkTarget(url) {
@@ -120,7 +134,7 @@ $.getJSON(dataUrl, function(data) {
             : '';
 
         // Build media HTML: images plus a first-video thumbnail when videos exist.
-        const imgs = concert.images || [];
+        const imgs = Array.isArray(concert.images) ? [...concert.images].reverse() : [];
         const videos = Array.isArray(concert.videos) ? concert.videos : [];
         let mediaHtml = '';
         const hasPostcardImage = !!concert.postcard_img;
@@ -128,12 +142,27 @@ $.getJSON(dataUrl, function(data) {
         const concertsBase = window.HISTORIEK_ASSETS_BASE_URL || 'concerts/';
         const imageBasePath = concertsBase + (concertDir ? concertDir + '/' : '');
         const visibleImageSlots = videos.length > 0 ? Math.min(imgs.length, 3) : Math.min(imgs.length, 4);
+        const lightboxImageItems = imgs.map((img, imageIndex) => ({
+            type: 'image',
+            thumb: imageBasePath + (img.thumb || img),
+            full: imageBasePath + (img.full || img),
+            alt: img.alt || (concert.title + ' foto ' + (imageIndex + 1)),
+            description: img.description || ''
+        }));
+        const lightboxVideoItems = videos.map((item, videoIndex) => ({
+            type: 'video',
+            src: imageBasePath + (item.src || item.file || item),
+            poster: item.poster ? imageBasePath + item.poster : '',
+            title: item.title || (concert.title + ' video ' + (videoIndex + 1)),
+            description: item.description || ''
+        }));
+        const lightboxItems = lightboxImageItems.concat(lightboxVideoItems);
         function renderImage(img, position, slotClass) {
             const thumbSrc = imageBasePath + (img.thumb || img);
             const fullSrc = imageBasePath + (img.full || img);
             const imgAlt = img.alt || (concert.title + ' foto ' + position);
             const description = img.description || '';
-            return `<div class="concert-media ${slotClass}" data-media-type="image" data-full="${escapeHtml(fullSrc)}" data-description="${escapeHtml(description)}" role="button" tabindex="-1"><img class="concert-img" src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(imgAlt)}"></div>`;
+            return `<div class="concert-media ${slotClass}" data-media-type="image" data-lightbox-index="${position - 1}" data-full="${escapeHtml(fullSrc)}" data-description="${escapeHtml(description)}" role="button" tabindex="-1"><img class="concert-img" src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(imgAlt)}"></div>`;
         }
         for (let i = 0; i < visibleImageSlots; i++) {
             mediaHtml += renderImage(imgs[i], i + 1, `concert-media--slot${i + 1}`);
@@ -145,17 +174,11 @@ $.getJSON(dataUrl, function(data) {
             const video = videos[0] || {};
             const videoSrc = imageBasePath + (video.src || video.file || video);
             const posterSrc = video.poster ? imageBasePath + video.poster : '';
-            const videoItems = videos.map((item, videoIndex) => ({
-                src: imageBasePath + (item.src || item.file || item),
-                poster: item.poster ? imageBasePath + item.poster : '',
-                title: item.title || (concert.title + ' video ' + (videoIndex + 1)),
-                description: item.description || ''
-            }));
             const videoCount = String(videos.length);
             const videoLabel = videos.length === 1 ? '1 video' : videos.length + ' videos';
             const videoTitle = video.title || (concert.title + ' video 1');
             const posterAttr = posterSrc ? ` poster="${escapeHtml(posterSrc)}"` : '';
-            mediaHtml += `<button class="concert-video-thumb concert-media concert-media--slot4" type="button" data-media-type="video" data-videos="${escapeHtml(JSON.stringify(videoItems))}" data-src="${escapeHtml(videoSrc)}" data-poster="${escapeHtml(posterSrc)}" data-title="${escapeHtml(videoTitle)}" aria-label="${escapeHtml(videoTitle)} openen (${videoLabel})" tabindex="-1"><video src="${escapeHtml(videoSrc)}"${posterAttr} muted preload="metadata" playsinline aria-hidden="true"></video><span class="concert-video-count">${escapeHtml(videoCount)}</span><span class="concert-video-play" aria-hidden="true"><span></span></span></button>`;
+            mediaHtml += `<button class="concert-video-thumb concert-media concert-media--slot4" type="button" data-media-type="video" data-lightbox-index="${imgs.length}" data-videos="${escapeHtml(JSON.stringify(lightboxVideoItems))}" data-src="${escapeHtml(videoSrc)}" data-poster="${escapeHtml(posterSrc)}" data-title="${escapeHtml(videoTitle)}" aria-label="${escapeHtml(videoTitle)} openen (${videoLabel})" tabindex="-1"><video src="${escapeHtml(videoSrc)}"${posterAttr} muted preload="metadata" playsinline aria-hidden="true"></video><span class="concert-video-count">${escapeHtml(videoCount)}</span><span class="concert-video-play" aria-hidden="true"><span></span></span></button>`;
         }
 
         return `
@@ -175,7 +198,6 @@ $.getJSON(dataUrl, function(data) {
                         </div>
                     </div>
                     <div class="postcard-back">
-                        <button class="card-close-btn" aria-label="Kaart terugdraaien" title="Terugdraaien">&times;</button>
                         <div class="postcard-back-content">
                             <div class="postcard-back-left${textHtml && concert.text.trim().length >= 50 ? ' equal-heights' : ''}">
                                 ${textHtml ? `<div class="postcard-back-text" data-custom-scroll>${textHtml}</div><div class="text-repertoire-spacer"></div>` : ''}
@@ -187,8 +209,8 @@ $.getJSON(dataUrl, function(data) {
                                         <dd>${renderBacksideLink(concert.director, directorUrl)}</dd></dl>
                                     </div>` : ''}
                                     ${concert.coorporation ? `<div class="postcard-back-coorporation"${renderBacksideLinkTarget(coorporationUrl)}>
-                                        <dl><dt>${renderBacksideLink(concert.coorporation_label || 'Medewerking', coorporationUrl)}</dt>
-                                        <dd>${concert.coorporation}</dd></dl>
+                                        <dl><dt>${escapeHtml(concert.coorporation_label || 'Medewerking')}</dt>
+                                        <dd>${renderBacksideLink(concert.coorporation, coorporationUrl)}</dd></dl>
                                     </div>` : ''}
                                 </div>
                             </div>
@@ -202,11 +224,12 @@ $.getJSON(dataUrl, function(data) {
                                 </div>
                                 <div class="postcard-back-title">${concert.title}</div>
                                 <div class="postcard-back-date">${[concert.dates, concert.year].filter(Boolean).join(' ')}${concert.locations ? ' - ' + concert.locations : ''}</div>
-                                <div class="postcard-back-images">
+                                <div class="postcard-back-images" data-lightbox-items="${escapeHtml(JSON.stringify(lightboxItems))}">
                                     ${mediaHtml}
                                 </div>
                             </div>
                         </div>
+                        <button class="card-close-btn" aria-label="Kaart terugdraaien" title="Terugdraaien">&times;</button>
                     </div>
                 </div>
             </div>
@@ -744,52 +767,68 @@ $.getJSON(dataUrl, function(data) {
 
         const $mediaContainer = $(this).closest('.postcard-back-images');
         const mediaItems = [];
-        let lightboxIndex = 0;
+        let lightboxIndex = Number($(this).attr('data-lightbox-index')) || 0;
 
-        $mediaContainer.find('.concert-media').each(function() {
-            const $item = $(this);
-            const isTrigger = this === e.currentTarget;
-            if ($item.data('media-type') === 'video') {
-                let videos = [];
-                try {
-                    videos = JSON.parse($item.attr('data-videos') || '[]');
-                } catch (err) {
-                    videos = [];
-                }
-                if (!Array.isArray(videos) || videos.length === 0) {
-                    videos = [{
-                        src: $item.data('src') || $item.attr('href') || '',
-                        poster: $item.data('poster') || '',
-                        title: $item.data('title') || 'Concert video'
-                    }];
-                }
-                videos.forEach((video, videoIndex) => {
-                    if (isTrigger && videoIndex === 0) {
-                        lightboxIndex = mediaItems.length;
+        try {
+            const storedItems = JSON.parse($mediaContainer.attr('data-lightbox-items') || '[]');
+            if (Array.isArray(storedItems) && storedItems.length > 0) {
+                mediaItems.push(...storedItems);
+            }
+        } catch (err) {
+            mediaItems.length = 0;
+        }
+
+        if (mediaItems.length > 0) {
+            lightboxIndex = Math.max(0, Math.min(lightboxIndex, mediaItems.length - 1));
+        }
+
+        if (mediaItems.length === 0) {
+            lightboxIndex = 0;
+            $mediaContainer.find('.concert-media').each(function() {
+                const $item = $(this);
+                const isTrigger = this === e.currentTarget;
+                if ($item.data('media-type') === 'video') {
+                    let videos = [];
+                    try {
+                        videos = JSON.parse($item.attr('data-videos') || '[]');
+                    } catch (err) {
+                        videos = [];
                     }
-                    mediaItems.push({
-                        type: 'video',
-                        src: video.src || '',
-                        poster: video.poster || '',
-                        title: video.title || ('Concert video ' + (videoIndex + 1)),
-                        description: video.description || ''
+                    if (!Array.isArray(videos) || videos.length === 0) {
+                        videos = [{
+                            src: $item.data('src') || $item.attr('href') || '',
+                            poster: $item.data('poster') || '',
+                            title: $item.data('title') || 'Concert video'
+                        }];
+                    }
+                    videos.forEach((video, videoIndex) => {
+                        if (isTrigger && videoIndex === 0) {
+                            lightboxIndex = mediaItems.length;
+                        }
+                        mediaItems.push({
+                            type: 'video',
+                            src: video.src || '',
+                            poster: video.poster || '',
+                            title: video.title || ('Concert video ' + (videoIndex + 1)),
+                            description: video.description || ''
+                        });
                     });
-                });
-                return;
-            }
+                    return;
+                }
 
-            if (isTrigger) {
-                lightboxIndex = mediaItems.length;
-            }
-            const $image = $item.find('.concert-img');
-            mediaItems.push({
-                type: 'image',
-                thumb: $image.attr('src') || '',
-                full: $item.attr('data-full') || $image.attr('src') || '',
-                alt: $image.attr('alt') || ('Concert foto ' + (mediaItems.length + 1)),
-                description: $item.attr('data-description') || ''
+                if (isTrigger) {
+                    lightboxIndex = mediaItems.length;
+                }
+                const $image = $item.find('.concert-img');
+                mediaItems.push({
+                    type: 'image',
+                    thumb: $image.attr('src') || '',
+                    full: $item.attr('data-full') || $image.attr('src') || '',
+                    alt: $image.attr('alt') || ('Concert foto ' + (mediaItems.length + 1)),
+                    description: $item.attr('data-description') || ''
+                });
             });
-        });
+        }
 
         // Build the overlay
         const $triggerEl = $(this).closest('.postcard');
@@ -986,10 +1025,10 @@ $.getJSON(dataUrl, function(data) {
     if (hash) {
         const parts = hash.split('/');
         const slug = parts[0];
-        initialFlipped = parts[1] === 'flipped';
         const idx = concertData.findIndex(c => c.slug === slug);
         if (idx !== -1) {
             currentIndex = idx;
+            initialFlipped = parts[1] === 'flipped';
         }
     }
 

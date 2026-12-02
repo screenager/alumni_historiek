@@ -688,6 +688,9 @@ switch ($action) {
         $data = $input['data'] ?? null;
 
         if ($index === null || $data === null) jsonResponse(['error' => 'index en data vereist'], 400);
+        if (!is_array($data) || (array_key_exists('visible', $data) && !is_bool($data['visible']))) {
+            jsonResponse(['error' => 'Zichtbaar moet een boolean zijn'], 400);
+        }
 
         $concerts = loadConcerts();
         if (!isset($concerts[(int) $index])) jsonResponse(['error' => 'Concert niet gevonden'], 404);
@@ -709,7 +712,7 @@ switch ($action) {
             }
         }
         foreach (array_keys($original) as $key) {
-            if ($key !== 'images' && $key !== 'videos' && !array_key_exists($key, $data)) {
+            if ($key !== 'images' && $key !== 'videos' && $key !== 'visible' && !array_key_exists($key, $data)) {
                 unset($original[$key]);
             }
         }
@@ -780,6 +783,10 @@ switch ($action) {
 
         $data = json_decode((string) file_get_contents('php://input'), true);
         if (!$data) jsonResponse(['error' => 'Ongeldige data'], 400);
+        if (!is_array($data) || (array_key_exists('visible', $data) && !is_bool($data['visible']))) {
+            jsonResponse(['error' => 'Zichtbaar moet een boolean zijn'], 400);
+        }
+        $data['visible'] = $data['visible'] ?? true;
 
         $concertFolder = (string) ($data['year'] ?? '') . '_' . (string) ($data['slug'] ?? '');
         $videos = persistVideoPosters(is_array($data['videos'] ?? null) ? $data['videos'] : [], $concertFolder);

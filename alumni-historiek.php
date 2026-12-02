@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Alumni Historiek
  * Description: Serves the historiek page at /historiek and provides a WordPress-admin integration for managing concert data.
- * Version: 7.153
+ * Version: 7.161
  * Author: Alumni Arenbergorkest
  * Plugin URI: https://github.com/screenager/alumni_historiek
  * Update URI: https://github.com/screenager/alumni_historiek
@@ -896,6 +896,7 @@ function alumni_historiek_enqueue_public_assets(): void {
     $inline = 'window.HISTORIEK_DATA_URL = ' . wp_json_encode($data_url) . ';';
     $inline .= 'window.HISTORIEK_ASSETS_BASE_URL = ' . wp_json_encode($concerts_base) . ';';
     $inline .= 'window.HISTORIEK_IS_WORDPRESS = true;';
+    $inline .= 'window.HISTORIEK_SHOW_HIDDEN_CONCERTS = ' . wp_json_encode(current_user_can('manage_options')) . ';';
     $background_image = (string) get_option('alumni_historiek_theme_bg_image', 'aula_wideshot');
     if (!in_array($background_image, ['aula_wideshot', 'pinnochio'], true)) {
         $background_image = 'aula_wideshot';
@@ -1073,7 +1074,12 @@ function alumni_historiek_add_body_class(array $classes): array {
 add_filter('body_class', 'alumni_historiek_add_body_class');
 
 function alumni_historiek_render_full_page(): void {
-    if (!alumni_historiek_is_public_request() || alumni_historiek_get_render_mode() !== 'full') {
+    if (!alumni_historiek_is_public_request()) {
+        return;
+    }
+
+    nocache_headers();
+    if (alumni_historiek_get_render_mode() !== 'full') {
         return;
     }
 
@@ -1114,7 +1120,7 @@ function alumni_historiek_render_full_page(): void {
     if (!in_array($background_image, ['aula_wideshot', 'pinnochio'], true)) {
         $background_image = 'aula_wideshot';
     }
-    $inline_js = 'window.HISTORIEK_DATA_URL = ' . wp_json_encode($data_url) . '; window.HISTORIEK_ASSETS_BASE_URL = ' . wp_json_encode($concerts_base) . '; window.HISTORIEK_IS_WORDPRESS = true; window.HISTORIEK_BACKGROUND_IMAGE = ' . wp_json_encode($background_image) . ';';
+    $inline_js = 'window.HISTORIEK_DATA_URL = ' . wp_json_encode($data_url) . '; window.HISTORIEK_ASSETS_BASE_URL = ' . wp_json_encode($concerts_base) . '; window.HISTORIEK_IS_WORDPRESS = true; window.HISTORIEK_SHOW_HIDDEN_CONCERTS = ' . wp_json_encode(current_user_can('manage_options')) . '; window.HISTORIEK_BACKGROUND_IMAGE = ' . wp_json_encode($background_image) . ';';
     if ($hamburger_enabled) {
         $inline_js .= ' window.HISTORIEK_SHOW_NAV = true;';
     }
@@ -1131,7 +1137,6 @@ function alumni_historiek_render_full_page(): void {
     $html = preg_replace('/<head>/', "<head>\n{$inject}", $html, 1);
     $html = str_replace('href="admin/index.html"', 'href="' . esc_attr($admin_link) . '"', $html);
 
-    nocache_headers();
     header('Content-Type: text/html; charset=utf-8');
     echo $html;
     exit;

@@ -64,6 +64,14 @@ separate accessibility labels.
 Drag images and videos by their handle to change their order. Double-click a
 media text field to select its entire value; a single click places the cursor.
 
+The concert editor's **Zichtbaar** checkbox is enabled by default, including for
+existing concerts. Hidden concerts remain in the admin and are shown on the public
+page to logged-in WordPress administrators (users with `manage_options`), but not
+to other visitors or on the standalone frontend. Hidden concerts' media remains
+protected from orphan deletion. This is a display setting, not access control:
+concert data and media URLs remain publicly accessible. Shared page caches must
+not serve administrator pages to other visitors or vice versa.
+
 ## Versioned HTML Rule
 - `postcards.html`, `postcards2.html`, `postcards3.html`, ... are versioned.
 - The highest-numbered postcards file is the current version.
